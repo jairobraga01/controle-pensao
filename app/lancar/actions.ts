@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { enviadosDoForm, registrarEnviados } from "@/lib/comprovantes";
 import { carregarContexto } from "@/lib/dados";
-import { lerCamposDespesa, paginaDeVolta, voltarComErro } from "@/lib/form-despesa";
+import { lerCamposDespesa, mesesDoForm, paginaDeVolta, voltarComErro } from "@/lib/form-despesa";
 import { gerarParcelas, MAX_PARCELAS } from "@/lib/parcelas";
 
 export async function lancarDespesa(form: FormData) {
@@ -11,14 +11,17 @@ export async function lancarDespesa(form: FormData) {
   const ctx = await carregarContexto();
   const campos = await lerCamposDespesa(form, ctx, voltar);
   const pendente = form.get("pendente") === "1";
+  // Vários meses: a mesma despesa, com o valor inteiro, em cada mês escolhido.
+  const meses = pendente ? [campos.competencia] : mesesDoForm(form, voltar);
   // Parcelado: uma despesa por mês a partir do mês escolhido (pendentes não parcelam).
   const n = pendente ? 1 : Number(form.get("parcelas") ?? 1) || 1;
   if (!Number.isInteger(n) || n < 1 || n > MAX_PARCELAS) voltarComErro(voltar, "Número de parcelas inválido.");
+  if (n > 1 && meses.length > 1) voltarComErro(voltar, "Para parcelar, escolha só um mês (as parcelas já vão para os meses seguintes).");
   if (campos.valor_centavos < n) voltarComErro(voltar, "Valor pequeno demais para tantas parcelas.");
   // Comprovante é opcional: pode ser anexado depois, na tela da despesa.
   const enviados = enviadosDoForm(form, ctx.processo.id);
 
-  const linhas = gerarParcelas(campos, n).map((p) => ({
+  const linhas = meses.flatMap((m) => gerarParcelas({ ...campos, competencia: m }, n)).map((p) => ({
     processo_id: ctx.processo.id,
     ...campos,
     competencia: p.competencia,

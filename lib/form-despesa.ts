@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { lerReais, type Divisao } from "./calculo";
 import { carregarTipos, type Contexto } from "./dados";
-import { lerMes } from "./mes";
+import { lerMeses } from "./mes";
 import { acharTipo, regraDoTipo } from "./tipos";
 
 // Leitura do formulário de despesa, usada ao lançar e ao alterar.
@@ -31,12 +31,19 @@ function divisaoManual(form: FormData, voltar: string): Divisao | null {
   return null;
 }
 
-/** Colunas da despesa a partir do formulário; volta com erro se algo estiver inválido. */
+/** Meses escolhidos para a despesa (o campo pode vir repetido), em ordem. */
+export function mesesDoForm(form: FormData, voltar: string): string[] {
+  const meses = lerMeses(form.getAll("competencia").map(String));
+  if (!meses) voltarComErro(voltar, "Escolha o mês em que a despesa entra no cálculo.");
+  return meses;
+}
+
+/** Colunas da despesa a partir do formulário; volta com erro se algo estiver inválido.
+ *  `competencia` é o primeiro mês escolhido; os outros vêm de `mesesDoForm`. */
 export async function lerCamposDespesa(form: FormData, ctx: Contexto, voltar: string) {
   const valor = lerReais(String(form.get("valor") ?? ""));
   if (!valor) voltarComErro(voltar, "Valor inválido.");
-  const competencia = lerMes(String(form.get("competencia") ?? ""));
-  if (!competencia) voltarComErro(voltar, "Informe o mês como MM/AAAA, por exemplo 10/2024.");
+  const competencia = mesesDoForm(form, voltar)[0];
   const descricao = String(form.get("descricao") ?? "").trim();
   if (!descricao) voltarComErro(voltar, "Informe a descrição.");
   const pagaPor = String(form.get("paga_por"));

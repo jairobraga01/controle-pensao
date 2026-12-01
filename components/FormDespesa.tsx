@@ -44,7 +44,7 @@ export function FormDespesa(props: {
       ) : (
         <label>
           Mês em que entra no cálculo
-          <CampoMes name="competencia" valor={props.competencia} />
+          <CampoMes name="competencia" valor={props.competencia} varios />
         </label>
       )}
       {!props.pendente && <CampoParcelas />}

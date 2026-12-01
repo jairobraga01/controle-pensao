@@ -24,3 +24,10 @@ export function mesParaTela(competencia: string): string {
   const [a, m] = competencia.split("-");
   return `${m}/${a}`;
 }
+
+/** Todos os meses enviados num campo repetido, sem repetir e em ordem; null se algum for inválido. */
+export function lerMeses(valores: string[]): string[] | null {
+  const meses = valores.map(lerMes);
+  if (!meses.length || meses.some((m) => m === null)) return null;
+  return [...new Set(meses as string[])].sort();
+}

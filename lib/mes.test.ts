@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lerMes, mesParaTela } from "./mes";
+import { lerMes, lerMeses, mesParaTela } from "./mes";
 
 describe("lerMes", () => {
   test("aceita mês/ano e ano-mês", () => {
@@ -14,5 +14,15 @@ describe("lerMes", () => {
   });
   test("mostra como mês/ano", () => {
     expect(mesParaTela("2024-10")).toBe("10/2024");
+  });
+});
+
+describe("lerMeses", () => {
+  test("junta vários meses, sem repetir e em ordem", () => {
+    expect(lerMeses(["2026-12", "10/2026", "2026-10"])).toEqual(["2026-10", "2026-12"]);
+  });
+  test("recusa lista vazia ou com mês inválido", () => {
+    expect(lerMeses([])).toBeNull();
+    expect(lerMeses(["2026-10", "13/2026"])).toBeNull();
   });
 });
