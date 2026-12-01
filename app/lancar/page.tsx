@@ -59,7 +59,7 @@ export default async function Lancar({ searchParams }: { searchParams: Promise<{
           <TipoDespesa tipos={tipos} inicial={inicial ?? undefined} />
           <label>
             Mês em que entra no cálculo
-            <CampoMes name="competencia" valor={d?.competencia ?? competenciaAtual()} />
+            <CampoMes name="competencia" valor={d?.competencia ?? competenciaAtual()} varios />
           </label>
           {!d && <CampoParcelas />}
           <label>

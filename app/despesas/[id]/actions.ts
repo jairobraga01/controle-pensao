@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { enviadosDoForm, registrarEnviados } from "@/lib/comprovantes";
 import { carregarContexto } from "@/lib/dados";
-import { lerCamposDespesa, voltarComErro } from "@/lib/form-despesa";
+import { lerCamposDespesa, mesesDoForm, voltarComErro } from "@/lib/form-despesa";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export async function contestar(form: FormData) {
@@ -30,6 +30,13 @@ export async function alterarDespesa(form: FormData) {
   const { data, error } = await ctx.supabase.from("despesas").update(campos).eq("id", id).select("id");
   if (error) voltarComErro(tela, error.message);
   if (!data?.length) voltarComErro(tela, SEM_PERMISSAO);
+  // Meses a mais escolhidos ao alterar: cria uma cópia da despesa em cada um.
+  const outros = mesesDoForm(form, tela).filter((m) => m !== campos.competencia);
+  if (outros.length) {
+    const copias = outros.map((m) => ({ ...campos, competencia: m, processo_id: ctx.processo.id, lancado_por: ctx.user.id }));
+    const { error: e2 } = await ctx.supabase.from("despesas").insert(copias);
+    if (e2) voltarComErro(pagina, `Despesa alterada, mas as cópias nos outros meses falharam: ${e2.message}`);
+  }
   try {
     await registrarEnviados(ctx, enviadosDoForm(form, ctx.processo.id), { despesa_id: id });
   } catch (e) {
