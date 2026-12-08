@@ -1,13 +1,14 @@
 # Mantém o banco (Supabase, plano grátis) ativo.
 # O plano grátis pausa o projeto depois de 7 dias sem uso, e aí o app não abre.
-# Esta rotina faz uma consulta leve ao banco todo dia, então ele nunca fica 7 dias parado.
+# Esta rotina grava uma linha pequena no banco duas vezes por dia, então ele nunca fica
+# 7 dias parado. (Em dez/2026 só a leitura não bastou: o Supabase pausou mesmo assim.)
 # Se a consulta falhar (por exemplo, o banco já pausou), a execução fica vermelha
 # e o GitHub manda um e-mail avisando.
 name: Manter banco ativo
 
 on:
   schedule:
-    - cron: "0 12 * * *" # todo dia às 12:00 UTC (09:00 em Brasília)
+    - cron: "17 3,15 * * *" # duas vezes por dia (00:17 e 12:17 em Brasília); o GitHub às vezes atrasa ou pula
   workflow_dispatch: {} # permite rodar na mão pela aba Actions
 
 permissions: {}
@@ -26,11 +27,13 @@ jobs:
             echo "::error::Falta o segredo SUPABASE_ANON_KEY (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-          # Consulta pequena que passa pelo banco de dados (não altera nada).
+          # Grava uma linha na tabela manter_ativo (função manter_ativo_ping, migração 0010).
+          # Escrita conta como uso do banco; os dados do app não são tocados.
           status=$(curl -sS -o resposta.txt -w "%{http_code}" --retry 3 --retry-delay 10 \
-            "$SUPABASE_URL/rest/v1/salarios_minimos?select=*&limit=1" \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/manter_ativo_ping" \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" -d '{}')
           echo "Resposta HTTP: $status"
           if [ "$status" != "200" ]; then
             echo "::error::O banco não respondeu (HTTP $status). Ele pode estar pausado: abra o painel do Supabase e clique em Restore."
